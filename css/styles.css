@@ -1054,8 +1054,19 @@ a:hover, a:focus {
   gap: var(--spacing-sm);
 }
 
-.logo {
+.logo,
+.logo-fallback {
   border-radius: var(--radius-sm);
+  display: block;
+  width: 40px;
+  height: 40px;
+  transition: all var(--transition-standard);
+}
+
+.logo:hover,
+.logo-fallback:hover {
+  transform: scale(1.05);
+  filter: drop-shadow(0 4px 8px rgba(38, 198, 218, 0.3));
 }
 
 .brand-name {
@@ -1453,8 +1464,20 @@ a:hover, a:focus {
   gap: var(--spacing-sm);
 }
 
-.footer-logo {
+.footer-logo,
+.footer-logo-fallback {
   border-radius: var(--radius-sm);
+  display: block;
+  width: 32px;
+  height: 32px;
+  opacity: 0.9;
+  transition: all var(--transition-standard);
+}
+
+.footer-logo:hover,
+.footer-logo-fallback:hover {
+  opacity: 1;
+  transform: scale(1.05);
 }
 
 .footer-text {

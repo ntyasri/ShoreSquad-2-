@@ -1,0 +1,12 @@
+📄 **Favicon Notice**
+
+The HTML references `assets/favicon.ico` but for modern browsers, we can update the HTML to use our SVG favicon which provides better quality and smaller file size.
+
+To create a proper ICO file, you can:
+1. Use the `favicon.svg` file we created
+2. Convert it to ICO format using online tools like:
+   - favicon.io
+   - convertio.co
+   - Or any ICO converter
+
+For now, I'll update the HTML to use the SVG favicon which is supported by all modern browsers.

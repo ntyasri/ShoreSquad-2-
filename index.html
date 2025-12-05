@@ -18,8 +18,9 @@
     <meta name="theme-color" content="#1E88E5">
     
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="icon" type="image/x-icon" href="assets/favicon.svg">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.svg">
     
     <!-- Preconnect to external resources -->
     <link rel="preconnect" href="https://api.openweathermap.org">
@@ -91,7 +92,24 @@
         <nav class="navbar" aria-label="Main navigation">
             <div class="nav-container">
                 <div class="nav-brand">
-                    <img src="assets/logo.svg" alt="ShoreSquad" class="logo" width="40" height="40">
+                    <img src="assets/logo.svg" alt="ShoreSquad" class="logo" width="40" height="40" 
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                    <svg class="logo-fallback" style="display: none;" width="40" height="40" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="waveGradientInline" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#26C6DA"/>
+                                <stop offset="50%" style="stop-color:#1E88E5"/>
+                                <stop offset="100%" style="stop-color:#1565C0"/>
+                            </linearGradient>
+                        </defs>
+                        <ellipse cx="24" cy="42" rx="20" ry="6" fill="#FFA726" opacity="0.3"/>
+                        <path d="M4 32 Q12 28 20 32 T36 32 Q40 30 44 32 L44 40 Q40 38 36 40 T20 40 Q12 42 4 40 Z" fill="url(#waveGradientInline)"/>
+                        <path d="M6 28 Q14 24 22 28 T38 28 Q42 26 46 28 L46 36 Q42 34 38 36 T22 36 Q14 38 6 36 Z" fill="url(#waveGradientInline)" opacity="0.7"/>
+                        <circle cx="15" cy="18" r="3" fill="#4CAF50"/>
+                        <circle cx="24" cy="15" r="3" fill="#4CAF50"/>
+                        <circle cx="33" cy="18" r="3" fill="#4CAF50"/>
+                        <path d="M15 18 Q19.5 16 24 15 Q28.5 16 33 18" stroke="#4CAF50" stroke-width="1.5" fill="none" opacity="0.6"/>
+                    </svg>
                     <h1 class="brand-name">ShoreSquad</h1>
                 </div>
                 
@@ -454,7 +472,22 @@
     <footer class="footer" role="contentinfo">
         <div class="footer-container">
             <div class="footer-brand">
-                <img src="assets/logo.svg" alt="ShoreSquad" class="footer-logo" width="32" height="32">
+                <img src="assets/logo.svg" alt="ShoreSquad" class="footer-logo" width="32" height="32"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                <svg class="footer-logo-fallback" style="display: none;" width="32" height="32" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="footerWaveGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#26C6DA"/>
+                            <stop offset="50%" style="stop-color:#1E88E5"/>
+                            <stop offset="100%" style="stop-color:#1565C0"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="24" cy="42" rx="20" ry="6" fill="#FFA726" opacity="0.3"/>
+                    <path d="M4 32 Q12 28 20 32 T36 32 Q40 30 44 32 L44 40 Q40 38 36 40 T20 40 Q12 42 4 40 Z" fill="url(#footerWaveGradient)"/>
+                    <circle cx="15" cy="18" r="3" fill="#4CAF50"/>
+                    <circle cx="24" cy="15" r="3" fill="#4CAF50"/>
+                    <circle cx="33" cy="18" r="3" fill="#4CAF50"/>
+                </svg>
                 <span class="footer-text">Making beach cleanups social and fun!</span>
             </div>
             

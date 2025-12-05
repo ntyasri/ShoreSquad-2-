@@ -1,0 +1,46 @@
+<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="appleTouchGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#26C6DA"/>
+      <stop offset="50%" style="stop-color:#1E88E5"/>
+      <stop offset="100%" style="stop-color:#1565C0"/>
+    </linearGradient>
+    <linearGradient id="beachGradientApple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFA726"/>
+      <stop offset="100%" style="stop-color:#FF9800"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Background with rounded corners for iOS -->
+  <rect x="0" y="0" width="180" height="180" rx="32" ry="32" fill="#FFFFFF"/>
+  
+  <!-- Main gradient background -->
+  <rect x="10" y="10" width="160" height="160" rx="25" ry="25" fill="url(#appleTouchGradient)"/>
+  
+  <!-- Beach/Sand base -->
+  <ellipse cx="90" cy="150" rx="70" ry="20" fill="url(#beachGradientApple)" opacity="0.4"/>
+  
+  <!-- Main wave design -->
+  <path d="M20 120 Q45 110 70 120 T120 120 Q140 115 160 120 L160 140 Q140 135 120 140 T70 140 Q45 145 20 140 Z" fill="#FFFFFF" opacity="0.9"/>
+  
+  <!-- Secondary wave -->
+  <path d="M25 105 Q50 95 75 105 T125 105 Q145 100 165 105 L165 125 Q145 120 125 125 T75 125 Q50 130 25 125 Z" fill="#FFFFFF" opacity="0.6"/>
+  
+  <!-- Top wave accent -->
+  <path d="M30 90 Q55 80 80 90 T130 90 Q150 85 170 90 L170 110 Q150 105 130 110 T80 110 Q55 115 30 110 Z" fill="#FFFFFF" opacity="0.3"/>
+  
+  <!-- Squad members (larger for touch icon) -->
+  <circle cx="60" cy="65" r="8" fill="#4CAF50"/>
+  <circle cx="90" cy="55" r="8" fill="#4CAF50"/>
+  <circle cx="120" cy="65" r="8" fill="#4CAF50"/>
+  
+  <!-- Connecting lines -->
+  <path d="M60 65 Q75 60 90 55 Q105 60 120 65" stroke="#4CAF50" stroke-width="4" fill="none" opacity="0.7"/>
+  
+  <!-- App name -->
+  <text x="90" y="40" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system" font-size="14" font-weight="600">ShoreSquad</text>
+  
+  <!-- Small decorative waves -->
+  <path d="M15 125 Q25 120 35 125 T55 125" stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.4"/>
+  <path d="M125 135 Q135 130 145 135 T165 135" stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.4"/>
+</svg>
