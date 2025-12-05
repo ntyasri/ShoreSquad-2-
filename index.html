@@ -96,9 +96,17 @@
                             <div class="weather-desc" id="weather-desc">Loading...</div>
                         </div>
                         <div class="weather-details">
-                            <span class="weather-detail">Wind: <span id="wind-speed">--</span> mph</span>
+                            <span class="weather-detail">Wind: <span id="wind-speed">--</span> km/h</span>
                             <span class="weather-detail">Humidity: <span id="humidity">--%</span></span>
                         </div>
+                    </div>
+                </div>
+
+                <!-- 4-Day Forecast -->
+                <div class="forecast-widget" id="forecast-widget" style="margin-top: 24px;">
+                    <h3 class="forecast-title" style="text-align: center; margin-bottom: 16px; color: white; font-size: 18px;">4-Day Forecast</h3>
+                    <div class="forecast-grid" id="forecast-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px;">
+                        <!-- Forecast cards will be populated by JavaScript -->
                     </div>
                 </div>
             </div>
@@ -115,6 +123,26 @@
                     <button class="filter-btn" data-filter="my-crew">My Crew</button>
                 </div>
                 <div id="map" class="map" role="application" aria-label="Interactive map showing beach cleanup events"></div>
+                
+                <!-- Next Cleanup Location Map (OpenStreetMap) -->
+                <div class="next-cleanup-map" style="margin-top: 24px;">
+                    <h4 style="margin-bottom: 16px; color: var(--primary-blue); text-align: center;">
+                        📍 Next Cleanup: Pasir Ris Beach
+                    </h4>
+                    <div id="next-cleanup-map" class="next-cleanup-leaflet-map" style="height: 300px; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1);" 
+                         role="application" aria-label="Map showing next cleanup location at Pasir Ris Beach"></div>
+                    <div style="margin-top: 12px; text-align: center; color: var(--text-secondary); font-size: 14px;">
+                        <p style="margin: 4px 0;">
+                            <strong>📅 Next Cleanup Event</strong><br>
+                            📍 Pasir Ris Beach, Singapore<br>
+                            🌊 Coordinates: 1.381497, 103.955574
+                        </p>
+                        <button class="btn btn-primary" style="margin-top: 12px;" onclick="app.joinNextCleanup()">
+                            <span class="btn-icon">🏖️</span>
+                            Join Pasir Ris Cleanup
+                        </button>
+                    </div>
+                </div>
             </div>
         </section>
         
@@ -166,8 +194,8 @@
                         <div class="stat-label">Events Joined</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-number">234</div>
-                        <div class="stat-label">Lbs Collected</div>
+                        <div class="stat-number">106</div>
+                        <div class="stat-label">Kg Collected</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-number">12</div>

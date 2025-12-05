@@ -9,16 +9,16 @@ class ShoreSquad {
         // App state
         this.currentUser = null;
         this.map = null;
+        this.nextCleanupMap = null;
         this.events = [];
         this.crew = [];
         this.weatherData = null;
         
         // Configuration
         this.config = {
-            weatherApiKey: 'your-openweather-api-key', // Replace with actual API key
-            mapboxToken: 'your-mapbox-token', // Replace with actual Mapbox token
-            defaultCenter: [34.0522, -118.2437], // Los Angeles coordinates
-            defaultZoom: 10
+            neaApiBaseUrl: 'https://api.data.gov.sg/v1', // Singapore NEA API
+            defaultCenter: [1.3521, 103.8198], // Singapore coordinates
+            defaultZoom: 11
         };
         
         // Bind methods
@@ -51,6 +51,7 @@ class ShoreSquad {
                 this.initializeNavigation(),
                 this.initializeWeather(),
                 this.initializeMap(),
+                this.initializeNextCleanupMap(),
                 this.loadEvents(),
                 this.initializeSocialFeatures()
             ]);
@@ -143,24 +144,22 @@ class ShoreSquad {
     }
     
     /**
-     * Initialize weather functionality
+     * Initialize weather functionality using Singapore NEA API
      */
     async initializeWeather() {
         try {
-            const position = await this.getCurrentPosition();
-            const { latitude, longitude } = position.coords;
+            // Use Singapore coordinates for NEA API
+            await this.fetchNEAWeather();
             
-            await this.fetchWeather(latitude, longitude);
-            
-            // Update weather every 15 minutes
+            // Update weather every 30 minutes (NEA updates frequently)
             setInterval(() => {
-                this.fetchWeather(latitude, longitude);
-            }, 15 * 60 * 1000);
+                this.fetchNEAWeather();
+            }, 30 * 60 * 1000);
             
         } catch (error) {
             console.warn('Weather initialization failed:', error);
             this.updateWeatherDisplay({
-                location: 'Location unavailable',
+                location: 'Singapore',
                 temperature: '--',
                 description: 'Weather unavailable',
                 windSpeed: '--',
@@ -188,46 +187,230 @@ class ShoreSquad {
     }
     
     /**
-     * Fetch weather data from API
+     * Fetch weather data from Singapore NEA API
      */
-    async fetchWeather(lat, lon) {
+    async fetchNEAWeather() {
         try {
-            // Note: In production, use your actual OpenWeather API key
-            // For demo purposes, we'll simulate weather data
-            const simulatedWeather = {
-                location: 'Santa Monica, CA',
-                temperature: Math.round(18 + Math.random() * 10), // 18-28°C
-                description: ['sunny', 'partly cloudy', 'cloudy', 'clear'][Math.floor(Math.random() * 4)],
-                windSpeed: Math.round(5 + Math.random() * 10), // 5-15 mph
-                humidity: Math.round(40 + Math.random() * 40) // 40-80%
-            };
+            // Fetch current weather conditions
+            const [airTempResponse, rainForecastResponse, windResponse, humidityResponse] = await Promise.all([
+                fetch(`${this.config.neaApiBaseUrl}/environment/air-temperature`),
+                fetch(`${this.config.neaApiBaseUrl}/environment/2-hour-weather-forecast`),
+                fetch(`${this.config.neaApiBaseUrl}/environment/wind-speed`),
+                fetch(`${this.config.neaApiBaseUrl}/environment/relative-humidity`)
+            ]);
+
+            const airTempData = await airTempResponse.json();
+            const rainForecastData = await rainForecastResponse.json();
+            const windData = await windResponse.json();
+            const humidityData = await humidityResponse.json();
+
+            // Process the data for Pasir Ris area or closest station
+            const pasirRisWeather = this.processNEAData(airTempData, rainForecastData, windData, humidityData);
             
-            this.weatherData = simulatedWeather;
-            this.updateWeatherDisplay(simulatedWeather);
+            this.weatherData = pasirRisWeather;
+            this.updateWeatherDisplay(pasirRisWeather);
             
-            // In production, use this API call:
-            /*
-            const response = await fetch(
-                `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${this.config.weatherApiKey}&units=metric`
-            );
-            const data = await response.json();
-            
-            const weatherData = {
-                location: `${data.name}, ${data.sys.country}`,
-                temperature: Math.round(data.main.temp),
-                description: data.weather[0].description,
-                windSpeed: Math.round(data.wind.speed * 2.237), // m/s to mph
-                humidity: data.main.humidity
-            };
-            
-            this.weatherData = weatherData;
-            this.updateWeatherDisplay(weatherData);
-            */
+            // Fetch 4-day forecast
+            await this.fetch4DayForecast();
             
         } catch (error) {
-            console.error('Error fetching weather:', error);
+            console.error('Error fetching NEA weather:', error);
+            // Fallback to simulated data for demo
+            await this.fetchFallbackWeather();
+        }
+    }
+
+    /**
+     * Process NEA API data for weather display
+     */
+    processNEAData(airTempData, rainForecastData, windData, humidityData) {
+        try {
+            // Find data for East region (closest to Pasir Ris)
+            const eastRegionData = rainForecastData.items[0]?.forecasts?.find(f => 
+                f.area.toLowerCase().includes('east') || 
+                f.area.toLowerCase().includes('pasir ris') ||
+                f.area.toLowerCase().includes('changi')
+            ) || rainForecastData.items[0]?.forecasts[0];
+
+            // Get temperature from East region stations
+            const tempReading = airTempData.items[0]?.readings?.find(r => 
+                r.station_id === 'S50' || // Pasir Ris
+                r.station_id === 'S24'    // Changi
+            ) || airTempData.items[0]?.readings[0];
+
+            // Get wind data
+            const windReading = windData.items[0]?.readings?.find(r => 
+                r.station_id === 'S50' || 
+                r.station_id === 'S24'
+            ) || windData.items[0]?.readings[0];
+
+            // Get humidity data  
+            const humidityReading = humidityData.items[0]?.readings?.find(r => 
+                r.station_id === 'S50' || 
+                r.station_id === 'S24'
+            ) || humidityData.items[0]?.readings[0];
+
+            return {
+                location: 'Pasir Ris, Singapore',
+                temperature: Math.round(tempReading?.value || 28),
+                description: this.mapNEAForecast(eastRegionData?.forecast || 'Partly Cloudy'),
+                windSpeed: Math.round((windReading?.value || 10) * 3.6), // Convert m/s to km/h
+                humidity: Math.round(humidityReading?.value || 75),
+                forecast: eastRegionData?.forecast || 'Partly Cloudy'
+            };
+        } catch (error) {
+            console.error('Error processing NEA data:', error);
             throw error;
         }
+    }
+
+    /**
+     * Map NEA forecast descriptions to user-friendly terms
+     */
+    mapNEAForecast(neaForecast) {
+        const forecastMap = {
+            'Partly Cloudy': 'partly cloudy',
+            'Cloudy': 'cloudy',
+            'Fair': 'clear',
+            'Fair (Day)': 'sunny',
+            'Fair (Night)': 'clear',
+            'Light Rain': 'light rain',
+            'Moderate Rain': 'moderate rain',
+            'Heavy Rain': 'heavy rain',
+            'Thundery Showers': 'thunderstorms',
+            'Heavy Thundery Showers': 'heavy thunderstorms',
+            'Hazy': 'hazy',
+            'Windy': 'windy'
+        };
+        
+        return forecastMap[neaForecast] || neaForecast.toLowerCase();
+    }
+
+    /**
+     * Fetch 4-day weather forecast
+     */
+    async fetch4DayForecast() {
+        try {
+            const response = await fetch(`${this.config.neaApiBaseUrl}/environment/4-day-weather-forecast`);
+            const forecastData = await response.json();
+            
+            if (forecastData.items && forecastData.items.length > 0) {
+                const forecasts = forecastData.items[0].forecasts;
+                this.render4DayForecast(forecasts);
+            }
+        } catch (error) {
+            console.error('Error fetching 4-day forecast:', error);
+            // Show fallback forecast
+            this.renderFallback4DayForecast();
+        }
+    }
+
+    /**
+     * Fallback weather data if NEA API fails
+     */
+    async fetchFallbackWeather() {
+        const fallbackWeather = {
+            location: 'Pasir Ris, Singapore',
+            temperature: Math.round(26 + Math.random() * 6), // 26-32°C
+            description: ['partly cloudy', 'sunny', 'light rain', 'cloudy'][Math.floor(Math.random() * 4)],
+            windSpeed: Math.round(8 + Math.random() * 12), // 8-20 km/h
+            humidity: Math.round(65 + Math.random() * 25) // 65-90%
+        };
+        
+        this.weatherData = fallbackWeather;
+        this.updateWeatherDisplay(fallbackWeather);
+        this.renderFallback4DayForecast();
+    }
+    
+    /**
+     * Render 4-day forecast from NEA data
+     */
+    render4DayForecast(forecasts) {
+        const forecastGrid = document.getElementById('forecast-grid');
+        if (!forecastGrid || !forecasts) return;
+
+        const forecastHTML = forecasts.slice(0, 4).map((forecast, index) => {
+            const date = new Date(forecast.date);
+            const dayName = index === 0 ? 'Today' : date.toLocaleDateString('en-SG', { weekday: 'short' });
+            const dateStr = date.toLocaleDateString('en-SG', { month: 'short', day: 'numeric' });
+            
+            // Get weather icon based on forecast
+            const icon = this.getWeatherIcon(forecast.forecast);
+            
+            return `
+                <div class="forecast-card" style="
+                    background: rgba(255, 255, 255, 0.15);
+                    backdrop-filter: blur(10px);
+                    border-radius: 12px;
+                    padding: 16px;
+                    text-align: center;
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    color: white;
+                ">
+                    <div class="forecast-day" style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">${dayName}</div>
+                    <div class="forecast-date" style="font-size: 12px; opacity: 0.8; margin-bottom: 12px;">${dateStr}</div>
+                    <div class="forecast-icon" style="font-size: 32px; margin-bottom: 8px;">${icon}</div>
+                    <div class="forecast-temps" style="margin-bottom: 8px;">
+                        <div class="temp-high" style="font-weight: 600; font-size: 16px;">${forecast.temperature.high}°</div>
+                        <div class="temp-low" style="font-size: 14px; opacity: 0.8;">${forecast.temperature.low}°</div>
+                    </div>
+                    <div class="forecast-desc" style="font-size: 11px; opacity: 0.9; line-height: 1.3;">
+                        ${this.mapNEAForecast(forecast.forecast)}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        forecastGrid.innerHTML = forecastHTML;
+    }
+
+    /**
+     * Render fallback 4-day forecast
+     */
+    renderFallback4DayForecast() {
+        const forecastGrid = document.getElementById('forecast-grid');
+        if (!forecastGrid) return;
+
+        const today = new Date();
+        const fallbackForecasts = [];
+        
+        for (let i = 0; i < 4; i++) {
+            const date = new Date(today);
+            date.setDate(today.getDate() + i);
+            
+            fallbackForecasts.push({
+                date: date.toISOString().split('T')[0],
+                temperature: {
+                    high: Math.round(29 + Math.random() * 4), // 29-33°C
+                    low: Math.round(24 + Math.random() * 3)   // 24-27°C
+                },
+                forecast: ['Partly Cloudy', 'Fair (Day)', 'Light Rain', 'Thundery Showers'][Math.floor(Math.random() * 4)]
+            });
+        }
+
+        this.render4DayForecast(fallbackForecasts);
+    }
+
+    /**
+     * Get weather icon for forecast condition
+     */
+    getWeatherIcon(forecast) {
+        const iconMap = {
+            'Fair': '☀️',
+            'Fair (Day)': '☀️',
+            'Fair (Night)': '🌙',
+            'Partly Cloudy': '⛅',
+            'Cloudy': '☁️',
+            'Light Rain': '🌦️',
+            'Moderate Rain': '🌧️',
+            'Heavy Rain': '⛈️',
+            'Thundery Showers': '⛈️',
+            'Heavy Thundery Showers': '⛈️',
+            'Hazy': '🌫️',
+            'Windy': '💨'
+        };
+        
+        return iconMap[forecast] || '⛅';
     }
     
     /**
@@ -340,6 +523,114 @@ class ShoreSquad {
             
             marker.bindPopup(popupContent);
         });
+    }
+    
+    /**
+     * Initialize the next cleanup location map
+     */
+    async initializeNextCleanupMap() {
+        try {
+            const nextMapContainer = document.getElementById('next-cleanup-map');
+            if (!nextMapContainer || typeof L === 'undefined') {
+                console.warn('Next cleanup map container or Leaflet not found');
+                return;
+            }
+            
+            // Pasir Ris Beach coordinates
+            const pasirRisCoords = [1.381497, 103.955574];
+            
+            // Initialize Leaflet map for next cleanup
+            this.nextCleanupMap = L.map('next-cleanup-map').setView(pasirRisCoords, 16);
+            
+            // Add tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(this.nextCleanupMap);
+            
+            // Create custom icon for next cleanup
+            const cleanupIcon = L.divIcon({
+                className: 'custom-cleanup-marker',
+                html: `
+                    <div style="
+                        background: linear-gradient(135deg, #FF6B6B, #FF9800);
+                        color: white;
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 50% 50% 50% 0;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 20px;
+                        box-shadow: 0 3px 10px rgba(255, 107, 107, 0.4);
+                        border: 3px solid white;
+                        transform: rotate(-45deg);
+                    ">
+                        <span style="transform: rotate(45deg);">🏖️</span>
+                    </div>
+                `,
+                iconSize: [40, 40],
+                iconAnchor: [20, 35]
+            });
+            
+            // Add marker for next cleanup
+            const cleanupMarker = L.marker(pasirRisCoords, { icon: cleanupIcon })
+                .addTo(this.nextCleanupMap);
+            
+            // Create popup content
+            const popupContent = `
+                <div style="text-align: center; padding: 12px; min-width: 200px;">
+                    <h4 style="margin: 0 0 8px 0; color: #1E88E5; font-size: 16px;">🏖️ Next Cleanup</h4>
+                    <p style="margin: 4px 0; font-size: 14px; font-weight: 600;">Pasir Ris Beach</p>
+                    <p style="margin: 4px 0; font-size: 12px; color: #666;">Singapore</p>
+                    <p style="margin: 8px 0 4px 0; font-size: 12px; color: #888;">
+                        📍 ${pasirRisCoords[0]}, ${pasirRisCoords[1]}
+                    </p>
+                    <button onclick="app.joinNextCleanup()" 
+                            style="background: #26C6DA; color: white; border: none; padding: 6px 12px; 
+                                   border-radius: 6px; cursor: pointer; font-size: 12px; margin-top: 8px;
+                                   transition: background 0.3s;">
+                        Join Cleanup 🌊
+                    </button>
+                </div>
+            `;
+            
+            cleanupMarker.bindPopup(popupContent);
+            
+            // Open popup by default
+            cleanupMarker.openPopup();
+            
+            // Add some styling to the map
+            setTimeout(() => {
+                this.nextCleanupMap.invalidateSize();
+            }, 100);
+            
+        } catch (error) {
+            console.error('Error initializing next cleanup map:', error);
+            // Fallback: show static information
+            const nextMapContainer = document.getElementById('next-cleanup-map');
+            if (nextMapContainer) {
+                nextMapContainer.innerHTML = `
+                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; background: linear-gradient(135deg, #26C6DA, #1E88E5); color: white; text-align: center; padding: 20px;">
+                        <div style="font-size: 48px; margin-bottom: 16px;">🏖️</div>
+                        <h4 style="margin: 0 0 8px 0;">Next Cleanup Location</h4>
+                        <p style="margin: 4px 0; font-size: 16px; font-weight: 600;">Pasir Ris Beach</p>
+                        <p style="margin: 4px 0; font-size: 14px;">Singapore</p>
+                        <p style="margin: 8px 0; font-size: 12px; opacity: 0.9;">
+                            📍 1.381497, 103.955574
+                        </p>
+                        <button onclick="app.joinNextCleanup()" 
+                                style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white; padding: 8px 16px; 
+                                       border-radius: 8px; cursor: pointer; font-size: 14px; margin-top: 12px;
+                                       transition: all 0.3s;" 
+                                onmouseover="this.style.background='rgba(255,255,255,0.3)'"
+                                onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                            Join Cleanup 🌊
+                        </button>
+                    </div>
+                `;
+            }
+        }
     }
     
     /**
@@ -893,6 +1184,59 @@ class ShoreSquad {
         
         this.hideModal();
         this.showToast('Thanks for sharing ShoreSquad! 🌊', 'success');
+    }
+    
+    /**
+     * Join the next cleanup event at Pasir Ris
+     */
+    joinNextCleanup() {
+        const pasirRisEvent = {
+            id: 'pasir-ris-next',
+            title: 'Pasir Ris Beach Cleanup',
+            location: 'Pasir Ris Beach, Singapore',
+            coordinates: [1.381497, 103.955574],
+            date: 'Next Event',
+            description: 'Join us for the next beach cleanup at Pasir Ris!'
+        };
+        
+        this.showModal();
+        const modalTitle = document.getElementById('modal-title');
+        const modalDescription = document.getElementById('modal-description');
+        
+        if (modalTitle && modalDescription) {
+            modalTitle.textContent = 'Join Pasir Ris Beach Cleanup';
+            modalDescription.innerHTML = `
+                <div style="text-align: center; padding: 20px;">
+                    <div style="font-size: 48px; margin-bottom: 16px;">🏖️</div>
+                    <h4 style="color: var(--primary-blue); margin-bottom: 16px;">Pasir Ris Beach Cleanup</h4>
+                    <p style="margin-bottom: 16px;">
+                        📍 <strong>Location:</strong> Pasir Ris Beach, Singapore<br>
+                        🗺️ <strong>Coordinates:</strong> 1.381497, 103.955574<br>
+                        🌊 <strong>Focus:</strong> Beach and coastal cleanup
+                    </p>
+                    <div style="background: #f5f5f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
+                        <p style="margin: 0; font-size: 14px; color: #666;">
+                            Help us keep Pasir Ris Beach clean! Bring gloves, water, and your enthusiasm for environmental action.
+                        </p>
+                    </div>
+                    <p style="font-size: 14px; color: var(--text-secondary);">
+                        🎒 <em>Cleanup supplies will be provided</em><br>
+                        🚗 <em>Parking available nearby</em><br>
+                        🚇 <em>Accessible by MRT</em>
+                    </p>
+                </div>
+            `;
+            
+            // Update confirm button
+            const confirmBtn = document.querySelector('.modal-confirm');
+            if (confirmBtn) {
+                confirmBtn.textContent = 'Count Me In!';
+                confirmBtn.onclick = () => {
+                    this.hideModal();
+                    this.showToast('Successfully registered for Pasir Ris Beach Cleanup! 🌊', 'success');
+                };
+            }
+        }
     }
     
     /**
