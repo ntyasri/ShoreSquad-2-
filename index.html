@@ -27,10 +27,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     
     <!-- Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Leaflet CSS for maps -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    
+    <!-- AOS (Animate On Scroll) -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     
     <!-- Main stylesheet -->
     <link rel="stylesheet" href="css/styles.css">
@@ -40,6 +47,44 @@
 <body>
     <!-- Skip to main content for accessibility -->
     <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loading-screen">
+        <div class="loading-animation">
+            <div class="wave-container">
+                <div class="wave wave1"></div>
+                <div class="wave wave2"></div>
+                <div class="wave wave3"></div>
+            </div>
+            <h2 class="loading-text">ShoreSquad</h2>
+            <p class="loading-subtitle">Loading your beach cleanup adventure...</p>
+        </div>
+    </div>
+    
+    <!-- Floating Action Button -->
+    <div class="fab-container">
+        <button class="fab" id="main-fab" aria-label="Quick actions">
+            <i class="fas fa-plus"></i>
+        </button>
+        <div class="fab-menu" id="fab-menu">
+            <button class="fab-item" data-action="emergency" aria-label="Emergency contact">
+                <i class="fas fa-phone"></i>
+                <span>Emergency</span>
+            </button>
+            <button class="fab-item" data-action="camera" aria-label="Take photo">
+                <i class="fas fa-camera"></i>
+                <span>Photo</span>
+            </button>
+            <button class="fab-item" data-action="location" aria-label="Share location">
+                <i class="fas fa-map-marker-alt"></i>
+                <span>Location</span>
+            </button>
+            <button class="fab-item" data-action="report" aria-label="Report issue">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>Report</span>
+            </button>
+        </div>
+    </div>
     
     <!-- Header -->
     <header class="header" role="banner">
@@ -71,42 +116,155 @@
     <main id="main-content" class="main-content">
         <!-- Hero section -->
         <section class="hero" aria-labelledby="hero-title">
-            <div class="hero-container">
-                <h2 id="hero-title" class="hero-title">Rally Your Crew, Save Our Shores</h2>
-                <p class="hero-subtitle">Track weather, find cleanup events, and make eco-action fun with your squad!</p>
+            <div class="hero-background">
+                <div class="animated-waves">
+                    <svg class="waves" xmlns="http://www.w3.org/2000/svg" viewBox="0 24 150 28" preserveAspectRatio="none">
+                        <defs>
+                            <path id="gentle-wave" d="m-160,44c30,0,58-18,88-18s58,18,88,18,58-18,88-18,58,18,88,18v44h-352z" />
+                        </defs>
+                        <g class="parallax">
+                            <use href="#gentle-wave" x="48" y="0" fill="rgba(255,255,255,0.7)" />
+                            <use href="#gentle-wave" x="48" y="3" fill="rgba(255,255,255,0.5)" />
+                            <use href="#gentle-wave" x="48" y="5" fill="rgba(255,255,255,0.3)" />
+                            <use href="#gentle-wave" x="48" y="7" fill="rgba(255,255,255,0.1)" />
+                        </g>
+                    </svg>
+                </div>
+            </div>
+            
+            <div class="hero-container" data-aos="fade-up" data-aos-duration="1000">
+                <div class="hero-badge" data-aos="zoom-in" data-aos-delay="200">
+                    <i class="fas fa-leaf"></i>
+                    <span>Join 10,000+ Ocean Heroes</span>
+                </div>
                 
-                <div class="hero-actions">
-                    <button class="btn btn-primary" id="find-events-btn">
-                        <span class="btn-icon">🌊</span>
-                        Find Beach Cleanups
+                <h2 id="hero-title" class="hero-title" data-aos="fade-up" data-aos-delay="400">
+                    Rally Your <span class="gradient-text">Squad</span>, Save Our <span class="gradient-text">Shores</span>
+                </h2>
+                <p class="hero-subtitle" data-aos="fade-up" data-aos-delay="600">
+                    Track weather, find cleanup events, and make eco-action fun with your squad! 
+                    <br>Every piece of trash removed makes a difference. 🌊
+                </p>
+                
+                <div class="hero-actions" data-aos="fade-up" data-aos-delay="800">
+                    <button class="btn btn-primary btn-glow" id="find-events-btn">
+                        <i class="fas fa-search"></i>
+                        <span>Find Beach Cleanups</span>
+                        <div class="btn-ripple"></div>
                     </button>
-                    <button class="btn btn-secondary" id="create-event-btn">
-                        <span class="btn-icon">➕</span>
-                        Create Event
+                    <button class="btn btn-secondary btn-glow" id="create-event-btn">
+                        <i class="fas fa-plus"></i>
+                        <span>Create Event</span>
+                        <div class="btn-ripple"></div>
                     </button>
                 </div>
                 
+                <!-- Stats Counter -->
+                <div class="hero-stats" data-aos="fade-up" data-aos-delay="1000">
+                    <div class="stat-item">
+                        <div class="stat-number" data-count="12847">0</div>
+                        <div class="stat-label">Kg Cleaned</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" data-count="1284">0</div>
+                        <div class="stat-label">Active Users</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" data-count="89">0</div>
+                        <div class="stat-label">Events This Month</div>
+                    </div>
+                </div>
+                
                 <!-- Weather widget -->
-                <div class="weather-widget" id="weather-widget" role="complementary" aria-labelledby="weather-title">
-                    <h3 id="weather-title" class="weather-title">Current Weather</h3>
+                <div class="weather-widget" id="weather-widget" role="complementary" aria-labelledby="weather-title" data-aos="fade-left" data-aos-delay="1200">
+                    <div class="weather-header">
+                        <h3 id="weather-title" class="weather-title">
+                            <i class="fas fa-cloud-sun"></i>
+                            Current Weather
+                        </h3>
+                        <button class="weather-refresh" id="weather-refresh" aria-label="Refresh weather">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
                     <div class="weather-content">
-                        <div class="weather-location" id="weather-location">Getting location...</div>
-                        <div class="weather-info">
-                            <div class="weather-temp" id="weather-temp">--°</div>
-                            <div class="weather-desc" id="weather-desc">Loading...</div>
+                        <div class="weather-location" id="weather-location">
+                            <i class="fas fa-map-marker-alt"></i>
+                            Getting location...
+                        </div>
+                        <div class="weather-main">
+                            <div class="weather-info">
+                                <div class="weather-temp" id="weather-temp">--°</div>
+                                <div class="weather-desc" id="weather-desc">Loading...</div>
+                            </div>
+                            <div class="weather-icon" id="weather-icon">⛅</div>
                         </div>
                         <div class="weather-details">
-                            <span class="weather-detail">Wind: <span id="wind-speed">--</span> km/h</span>
-                            <span class="weather-detail">Humidity: <span id="humidity">--%</span></span>
+                            <div class="weather-detail">
+                                <i class="fas fa-wind"></i>
+                                <span>Wind: <span id="wind-speed">--</span> km/h</span>
+                            </div>
+                            <div class="weather-detail">
+                                <i class="fas fa-tint"></i>
+                                <span>Humidity: <span id="humidity">--%</span></span>
+                            </div>
+                        </div>
+                        <div class="weather-quality">
+                            <div class="quality-indicator" id="cleanup-quality">
+                                <i class="fas fa-thumbs-up"></i>
+                                <span>Great for cleanup!</span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- 4-Day Forecast -->
-                <div class="forecast-widget" id="forecast-widget" style="margin-top: 24px;">
-                    <h3 class="forecast-title" style="text-align: center; margin-bottom: 16px; color: white; font-size: 18px;">4-Day Forecast</h3>
-                    <div class="forecast-grid" id="forecast-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px;">
+                <div class="forecast-widget" id="forecast-widget" data-aos="fade-right" data-aos-delay="1400">
+                    <div class="forecast-header">
+                        <h3 class="forecast-title">
+                            <i class="fas fa-calendar-alt"></i>
+                            4-Day Forecast
+                        </h3>
+                        <div class="forecast-toggle">
+                            <button class="toggle-btn active" data-period="4">4 Day</button>
+                            <button class="toggle-btn" data-period="7">7 Day</button>
+                        </div>
+                    </div>
+                    <div class="forecast-grid" id="forecast-grid">
                         <!-- Forecast cards will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Impact Section -->
+        <section class="impact-section" data-aos="fade-up">
+            <div class="impact-container">
+                <div class="impact-content">
+                    <h3 class="section-title">
+                        <i class="fas fa-globe-americas"></i>
+                        Our Collective Impact
+                    </h3>
+                    <div class="impact-grid">
+                        <div class="impact-card" data-aos="zoom-in" data-aos-delay="200">
+                            <div class="impact-icon">🌊</div>
+                            <div class="impact-stat">2.4M</div>
+                            <div class="impact-label">Plastic bottles removed</div>
+                        </div>
+                        <div class="impact-card" data-aos="zoom-in" data-aos-delay="400">
+                            <div class="impact-icon">🐢</div>
+                            <div class="impact-stat">156</div>
+                            <div class="impact-label">Sea turtles helped</div>
+                        </div>
+                        <div class="impact-card" data-aos="zoom-in" data-aos-delay="600">
+                            <div class="impact-icon">🏖️</div>
+                            <div class="impact-stat">89</div>
+                            <div class="impact-label">Beaches cleaned</div>
+                        </div>
+                        <div class="impact-card" data-aos="zoom-in" data-aos-delay="800">
+                            <div class="impact-icon">👥</div>
+                            <div class="impact-stat">12.8K</div>
+                            <div class="impact-label">Active volunteers</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -114,33 +272,110 @@
         
         <!-- Map section -->
         <section class="map-section" aria-labelledby="map-title">
-            <div class="map-container">
-                <h3 id="map-title" class="section-title">Beach Cleanup Events Near You</h3>
-                <div class="map-filters">
-                    <button class="filter-btn active" data-filter="all">All Events</button>
-                    <button class="filter-btn" data-filter="today">Today</button>
-                    <button class="filter-btn" data-filter="weekend">This Weekend</button>
-                    <button class="filter-btn" data-filter="my-crew">My Crew</button>
+            <div class="map-container" data-aos="fade-up">
+                <div class="map-header">
+                    <h3 id="map-title" class="section-title">
+                        <i class="fas fa-map-marked-alt"></i>
+                        Beach Cleanup Events Near You
+                    </h3>
+                    <div class="map-controls">
+                        <button class="control-btn" id="locate-me" aria-label="Find my location">
+                            <i class="fas fa-crosshairs"></i>
+                        </button>
+                        <button class="control-btn" id="toggle-view" aria-label="Toggle map view">
+                            <i class="fas fa-layer-group"></i>
+                        </button>
+                    </div>
                 </div>
-                <div id="map" class="map" role="application" aria-label="Interactive map showing beach cleanup events"></div>
+                
+                <div class="map-filters" data-aos="fade-up" data-aos-delay="200">
+                    <div class="filter-pills">
+                        <button class="filter-btn active" data-filter="all">
+                            <i class="fas fa-globe"></i>All Events
+                        </button>
+                        <button class="filter-btn" data-filter="today">
+                            <i class="fas fa-calendar-day"></i>Today
+                        </button>
+                        <button class="filter-btn" data-filter="weekend">
+                            <i class="fas fa-calendar-week"></i>This Weekend
+                        </button>
+                        <button class="filter-btn" data-filter="my-crew">
+                            <i class="fas fa-users"></i>My Crew
+                        </button>
+                        <button class="filter-btn" data-filter="nearby">
+                            <i class="fas fa-location-arrow"></i>Nearby
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="map-wrapper" data-aos="zoom-in" data-aos-delay="400">
+                    <div id="map" class="map" role="application" aria-label="Interactive map showing beach cleanup events"></div>
+                    <div class="map-overlay">
+                        <div class="legend">
+                            <div class="legend-item">
+                                <div class="legend-icon cleanup-active"></div>
+                                <span>Active Cleanup</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-icon cleanup-upcoming"></div>
+                                <span>Upcoming Event</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-icon cleanup-completed"></div>
+                                <span>Completed</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 
                 <!-- Next Cleanup Location Map (OpenStreetMap) -->
-                <div class="next-cleanup-map" style="margin-top: 24px;">
-                    <h4 style="margin-bottom: 16px; color: var(--primary-blue); text-align: center;">
-                        📍 Next Cleanup: Pasir Ris Beach
-                    </h4>
-                    <div id="next-cleanup-map" class="next-cleanup-leaflet-map" style="height: 300px; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1);" 
+                <div class="next-cleanup-map" data-aos="fade-up" data-aos-delay="600">
+                    <div class="next-cleanup-header">
+                        <h4 class="next-cleanup-title">
+                            <i class="fas fa-map-pin"></i>
+                            Next Cleanup: Pasir Ris Beach
+                        </h4>
+                        <div class="cleanup-badges">
+                            <span class="badge badge-live">
+                                <i class="fas fa-circle"></i>Live
+                            </span>
+                            <span class="badge badge-priority">High Priority</span>
+                        </div>
+                    </div>
+                    
+                    <div id="next-cleanup-map" class="next-cleanup-leaflet-map" 
                          role="application" aria-label="Map showing next cleanup location at Pasir Ris Beach"></div>
-                    <div style="margin-top: 12px; text-align: center; color: var(--text-secondary); font-size: 14px;">
-                        <p style="margin: 4px 0;">
-                            <strong>📅 Next Cleanup Event</strong><br>
-                            📍 Pasir Ris Beach, Singapore<br>
-                            🌊 Coordinates: 1.381497, 103.955574
-                        </p>
-                        <button class="btn btn-primary" style="margin-top: 12px;" onclick="app.joinNextCleanup()">
-                            <span class="btn-icon">🏖️</span>
-                            Join Pasir Ris Cleanup
-                        </button>
+                    
+                    <div class="next-cleanup-info">
+                        <div class="cleanup-details">
+                            <div class="detail-item">
+                                <i class="fas fa-calendar"></i>
+                                <span><strong>Next Cleanup Event</strong></span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span>Pasir Ris Beach, Singapore</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-globe"></i>
+                                <span>1.381497, 103.955574</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-users"></i>
+                                <span>47 volunteers joined</span>
+                            </div>
+                        </div>
+                        
+                        <div class="cleanup-actions">
+                            <button class="btn btn-primary btn-pulse" onclick="app.joinNextCleanup()">
+                                <i class="fas fa-hands"></i>
+                                <span>Join Pasir Ris Cleanup</span>
+                            </button>
+                            <button class="btn btn-outline" onclick="app.shareLocation()">
+                                <i class="fas fa-share-alt"></i>
+                                <span>Share Location</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -278,6 +513,19 @@
     
     <!-- Scripts -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="js/app.js" defer></script>
+    
+    <!-- Initialize AOS -->
+    <script>
+        AOS.init({
+            duration: 800,
+            easing: 'ease-out-cubic',
+            once: true,
+            offset: 100
+        });
+    </script>
 </body>
 </html>
