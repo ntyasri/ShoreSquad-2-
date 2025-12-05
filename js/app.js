@@ -850,18 +850,58 @@ class ShoreSquad {
      * Initialize weather functionality with NEA API
      */
     async initializeWeather() {
+        console.log('🌤️ Initializing weather system...');
+        
         try {
+            // Show initial loading state in weather widget
+            this.showWeatherLoading();
+            
             // Fetch weather data
             await this.fetchNEAWeather();
             
             // Set up weather refresh interval (every 30 minutes)
             setInterval(() => {
+                console.log('🔄 Auto-refreshing weather data...');
                 this.fetchNEAWeather();
             }, 30 * 60 * 1000);
             
+            console.log('✅ Weather system initialized successfully');
+            
         } catch (error) {
-            console.error('Weather initialization error:', error);
+            console.error('❌ Weather initialization error:', error);
             this.showFallbackWeather();
+        }
+    }
+    
+    /**
+     * Show loading state in weather widget
+     */
+    showWeatherLoading() {
+        const elements = [
+            { id: 'weather-location', value: '📍 Detecting location...', isHTML: true },
+            { id: 'weather-temp', value: '--°', isHTML: false },
+            { id: 'weather-desc', value: 'Loading weather...', isHTML: false },
+            { id: 'weather-icon', value: '⏳', isHTML: true },
+            { id: 'wind-speed', value: '--', isHTML: false },
+            { id: 'humidity', value: '--%', isHTML: false }
+        ];
+        
+        elements.forEach(({ id, value, isHTML }) => {
+            const element = document.getElementById(id);
+            if (element) {
+                if (isHTML) {
+                    element.innerHTML = value;
+                } else {
+                    element.textContent = value;
+                }
+            }
+        });
+        
+        // Show loading state in quality indicator
+        const qualityElement = document.getElementById('cleanup-quality');
+        if (qualityElement) {
+            qualityElement.innerHTML = '⏳ <span>Checking conditions...</span>';
+            qualityElement.className = 'quality-indicator';
         }
     }
     
@@ -869,29 +909,60 @@ class ShoreSquad {
      * Fetch weather data from Singapore NEA API
      */
     async fetchNEAWeather() {
+        console.log('🌐 Fetching NEA weather data...');
+        
         try {
             const now = new Date();
             const dateTime = now.toISOString();
+            const apiUrl = `${this.config.neaApiBaseUrl}/environment/2-hour-weather-forecast?date_time=${dateTime}`;
             
-            // Fetch current weather data
-            const weatherResponse = await fetch(
-                `${this.config.neaApiBaseUrl}/environment/2-hour-weather-forecast?date_time=${dateTime}`
-            );
+            console.log('📡 NEA API URL:', apiUrl);
+            
+            // Fetch current weather data with timeout
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+            
+            const weatherResponse = await fetch(apiUrl, {
+                signal: controller.signal,
+                headers: {
+                    'Accept': 'application/json',
+                    'User-Agent': 'ShoreSquad/1.0 (Beach Cleanup App)'
+                }
+            });
+            
+            clearTimeout(timeoutId);
+            
+            console.log('📊 Weather API Response Status:', weatherResponse.status);
             
             if (!weatherResponse.ok) {
-                throw new Error(`Weather API error: ${weatherResponse.status}`);
+                throw new Error(`Weather API error: ${weatherResponse.status} - ${weatherResponse.statusText}`);
             }
             
             const weatherData = await weatherResponse.json();
+            console.log('✅ Weather data received:', weatherData);
             
             // Process weather data
             this.processNEAWeatherData(weatherData);
             
-            // Fetch additional environmental data
-            await this.fetchAdditionalEnvironmentalData(dateTime);
+            // Fetch additional environmental data (non-blocking)
+            this.fetchAdditionalEnvironmentalData(dateTime).catch(error => {
+                console.log('ℹ️ Additional environmental data not available:', error.message);
+            });
             
         } catch (error) {
-            console.error('Error fetching NEA weather:', error);
+            console.error('❌ Error fetching NEA weather:', error);
+            
+            if (error.name === 'AbortError') {
+                console.log('⏱️ Weather API request timed out');
+                this.showToast('Weather update timed out. Using cached data.', 'warning');
+            } else if (error.message.includes('CORS')) {
+                console.log('🚫 CORS error - API may not allow browser requests');
+                this.showToast('Weather service temporarily unavailable. Showing estimated conditions.', 'info');
+            } else {
+                this.showToast('Weather update failed. Using estimated conditions.', 'warning');
+            }
+            
+            // Always show fallback data so users have something to see
             this.showFallbackWeather();
         }
     }
@@ -959,32 +1030,40 @@ class ShoreSquad {
      * Update weather display with fetched data
      */
     updateWeatherDisplay(weatherInfo) {
+        console.log('🌤️ Updating weather display with:', weatherInfo);
+        
         // Update main weather widget
         const weatherIcon = this.getWeatherIcon(weatherInfo.condition);
         const weatherTemp = this.getEstimatedTemperature(weatherInfo.condition);
+        const windSpeed = this.getEstimatedWindSpeed(weatherInfo.condition);
+        const humidity = this.getEstimatedHumidity(weatherInfo.condition);
         
-        // Update weather elements
-        const elements = {
-            'current-weather-icon': weatherIcon,
-            'current-temp': `${weatherTemp}°C`,
-            'weather-condition': this.formatWeatherCondition(weatherInfo.condition),
-            'weather-location': weatherInfo.area,
-            'weather-time': new Date(weatherInfo.timestamp).toLocaleTimeString('en-SG', {
-                hour: '2-digit',
-                minute: '2-digit'
-            })
-        };
+        // Update weather elements with correct IDs from HTML
+        const updates = [
+            { id: 'weather-icon', value: weatherIcon, isHTML: true },
+            { id: 'weather-temp', value: `${weatherTemp}°C`, isHTML: false },
+            { id: 'weather-desc', value: this.formatWeatherCondition(weatherInfo.condition), isHTML: false },
+            { id: 'weather-location', value: `📍 ${weatherInfo.area}`, isHTML: true },
+            { id: 'wind-speed', value: windSpeed, isHTML: false },
+            { id: 'humidity', value: `${humidity}%`, isHTML: false }
+        ];
         
-        Object.entries(elements).forEach(([id, value]) => {
+        updates.forEach(({ id, value, isHTML }) => {
             const element = document.getElementById(id);
             if (element) {
-                if (id === 'current-weather-icon') {
+                if (isHTML) {
                     element.innerHTML = value;
                 } else {
                     element.textContent = value;
                 }
+                console.log(`✅ Updated ${id} with:`, value);
+            } else {
+                console.warn(`⚠️ Element not found: ${id}`);
             }
         });
+        
+        // Update cleanup quality indicator
+        this.updateCleanupQuality(weatherInfo.condition);
         
         // Update forecast if available
         this.updateForecastDisplay(weatherInfo);
@@ -992,7 +1071,7 @@ class ShoreSquad {
         // Store weather data
         this.weatherData = weatherInfo;
         
-        console.log('✅ Weather updated successfully');
+        console.log('✅ Weather display updated successfully');
     }
     
     /**
@@ -1044,9 +1123,14 @@ class ShoreSquad {
      * Update forecast display
      */
     updateForecastDisplay(weatherInfo) {
+        console.log('📅 Updating forecast display');
+        
         // Generate 4-day forecast based on current conditions
-        const forecastContainer = document.querySelector('.forecast-grid');
-        if (!forecastContainer) return;
+        const forecastContainer = document.getElementById('forecast-grid');
+        if (!forecastContainer) {
+            console.warn('⚠️ Forecast container not found');
+            return;
+        }
         
         const forecasts = this.generateForecast(weatherInfo);
         
@@ -1054,10 +1138,13 @@ class ShoreSquad {
             <div class="forecast-item" data-aos="fade-up" data-aos-delay="${forecast.delay}">
                 <div class="forecast-day">${forecast.day}</div>
                 <div class="forecast-icon">${forecast.icon}</div>
-                <div class="forecast-temp">${forecast.temp}°C</div>
+                <div class="forecast-high">${forecast.high}°</div>
+                <div class="forecast-low">${forecast.low}°</div>
                 <div class="forecast-desc">${forecast.description}</div>
             </div>
         `).join('');
+        
+        console.log('✅ Forecast updated with', forecasts.length, 'days');
         
         // Refresh AOS animations
         if (typeof AOS !== 'undefined') {
@@ -1069,21 +1156,39 @@ class ShoreSquad {
      * Generate 4-day forecast
      */
     generateForecast(currentWeather) {
-        const days = ['Today', 'Tomorrow', 'Day 3', 'Day 4'];
+        const today = new Date();
+        const days = [];
         const baseTemp = this.getEstimatedTemperature(currentWeather.condition);
         
-        return days.map((day, index) => {
-            const tempVariation = (Math.random() - 0.5) * 4; // ±2°C variation
-            const temp = Math.round(baseTemp + tempVariation);
+        for (let i = 0; i < 4; i++) {
+            const date = new Date(today);
+            date.setDate(today.getDate() + i);
             
-            return {
-                day,
-                icon: index === 0 ? this.getWeatherIcon(currentWeather.condition) : this.getRandomWeatherIcon(),
-                temp: temp,
-                description: index === 0 ? currentWeather.condition : this.getRandomForecastDescription(),
-                delay: index * 100
-            };
-        });
+            let dayName;
+            if (i === 0) {
+                dayName = 'Today';
+            } else if (i === 1) {
+                dayName = 'Tomorrow';
+            } else {
+                dayName = date.toLocaleDateString('en-SG', { weekday: 'short' });
+            }
+            
+            const tempVariation = (Math.random() - 0.5) * 6; // ±3°C variation
+            const highTemp = Math.round(baseTemp + tempVariation + 2);
+            const lowTemp = Math.round(baseTemp + tempVariation - 3);
+            
+            days.push({
+                day: dayName,
+                date: date.toLocaleDateString('en-SG', { month: 'short', day: 'numeric' }),
+                icon: i === 0 ? this.getWeatherIcon(currentWeather.condition) : this.getRandomWeatherIcon(),
+                high: highTemp,
+                low: lowTemp,
+                description: i === 0 ? this.formatWeatherCondition(currentWeather.condition) : this.getRandomForecastDescription(),
+                delay: i * 100
+            });
+        }
+        
+        return days;
     }
     
     /**
@@ -1119,12 +1224,15 @@ class ShoreSquad {
     getEstimatedTemperature(condition) {
         const tempMap = {
             'Fair': 32,
+            'Fair (Day)': 32,
+            'Fair (Night)': 26,
             'Partly Cloudy': 30,
             'Cloudy': 28,
             'Light Rain': 26,
             'Moderate Rain': 25,
             'Heavy Rain': 24,
-            'Thundery Showers': 24
+            'Thundery Showers': 24,
+            'Heavy Thundery Showers': 23
         };
         
         for (const [key, temp] of Object.entries(tempMap)) {
@@ -1134,6 +1242,88 @@ class ShoreSquad {
         }
         
         return 29; // Average Singapore temperature
+    }
+    
+    /**
+     * Estimate wind speed based on weather condition
+     */
+    getEstimatedWindSpeed(condition) {
+        const windMap = {
+            'Fair': '8-12',
+            'Partly Cloudy': '10-15',
+            'Cloudy': '12-18',
+            'Light Rain': '15-20',
+            'Moderate Rain': '20-25',
+            'Heavy Rain': '25-35',
+            'Thundery Showers': '30-40',
+            'Windy': '25-35'
+        };
+        
+        for (const [key, wind] of Object.entries(windMap)) {
+            if (condition.toLowerCase().includes(key.toLowerCase())) {
+                return wind;
+            }
+        }
+        
+        return '10-15'; // Average wind speed
+    }
+    
+    /**
+     * Estimate humidity based on weather condition
+     */
+    getEstimatedHumidity(condition) {
+        const humidityMap = {
+            'Fair': 65,
+            'Partly Cloudy': 70,
+            'Cloudy': 75,
+            'Light Rain': 85,
+            'Moderate Rain': 90,
+            'Heavy Rain': 95,
+            'Thundery Showers': 90
+        };
+        
+        for (const [key, humidity] of Object.entries(humidityMap)) {
+            if (condition.toLowerCase().includes(key.toLowerCase())) {
+                return humidity + Math.floor(Math.random() * 10 - 5); // ±5% variation
+            }
+        }
+        
+        return 75; // Average Singapore humidity
+    }
+    
+    /**
+     * Update cleanup quality indicator
+     */
+    updateCleanupQuality(condition) {
+        const qualityElement = document.getElementById('cleanup-quality');
+        if (!qualityElement) return;
+        
+        let icon, text, className;
+        
+        if (condition.toLowerCase().includes('fair') || condition.toLowerCase().includes('partly cloudy')) {
+            icon = '🌟';
+            text = 'Perfect for cleanup!';
+            className = 'quality-excellent';
+        } else if (condition.toLowerCase().includes('cloudy')) {
+            icon = '👍';
+            text = 'Good for cleanup!';
+            className = 'quality-good';
+        } else if (condition.toLowerCase().includes('light rain')) {
+            icon = '⚠️';
+            text = 'Check conditions before going';
+            className = 'quality-caution';
+        } else if (condition.toLowerCase().includes('rain') || condition.toLowerCase().includes('thundery')) {
+            icon = '❌';
+            text = 'Not recommended today';
+            className = 'quality-poor';
+        } else {
+            icon = '👍';
+            text = 'Good for cleanup!';
+            className = 'quality-good';
+        }
+        
+        qualityElement.innerHTML = `${icon} <span>${text}</span>`;
+        qualityElement.className = `quality-indicator ${className}`;
     }
     
     /**
@@ -1207,17 +1397,50 @@ class ShoreSquad {
      * Show fallback weather when API fails
      */
     showFallbackWeather() {
-        console.log('📡 Using fallback weather data');
+        console.log('🔄 Using fallback weather data for Singapore');
+        
+        // Realistic Singapore weather conditions
+        const currentHour = new Date().getHours();
+        const isDay = currentHour >= 6 && currentHour <= 18;
+        
+        // Common Singapore weather patterns
+        const fallbackConditions = [
+            'Partly Cloudy',
+            'Fair (Day)',
+            'Cloudy',
+            'Light Rain',
+            'Thundery Showers'
+        ];
+        
+        // Select condition based on time and randomness
+        let selectedCondition;
+        if (currentHour >= 14 && currentHour <= 17) {
+            // Afternoon thunderstorms are common
+            selectedCondition = Math.random() > 0.6 ? 'Thundery Showers' : 'Partly Cloudy';
+        } else if (currentHour >= 6 && currentHour <= 10) {
+            // Mornings are usually clearer
+            selectedCondition = Math.random() > 0.7 ? 'Fair (Day)' : 'Partly Cloudy';
+        } else {
+            selectedCondition = fallbackConditions[Math.floor(Math.random() * fallbackConditions.length)];
+        }
         
         const fallbackWeather = {
-            condition: 'Partly Cloudy',
+            condition: selectedCondition,
             area: 'Pasir Ris',
             timestamp: new Date().toISOString(),
-            validPeriod: { start: new Date().toISOString(), end: new Date(Date.now() + 7200000).toISOString() }
+            validPeriod: { 
+                start: new Date().toISOString(), 
+                end: new Date(Date.now() + 7200000).toISOString() 
+            }
         };
         
+        console.log('📍 Fallback weather:', fallbackWeather);
         this.updateWeatherDisplay(fallbackWeather);
-        this.showToast('Weather data limited. Using estimated conditions.', 'warning');
+        
+        // Show a toast to inform user about the fallback
+        setTimeout(() => {
+            this.showToast('Showing estimated conditions for Singapore 🇸🇬', 'info');
+        }, 1000);
     }
     
     /**

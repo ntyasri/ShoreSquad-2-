@@ -578,7 +578,11 @@
 
 .weather-refresh:hover {
   background: rgba(255, 255, 255, 0.2);
-  transform: rotate(180deg);
+  transform: rotate(180deg) scale(1.05);
+}
+
+.weather-refresh:active {
+  transform: rotate(360deg) scale(0.95);
 }
 
 .weather-location {
@@ -647,6 +651,42 @@
   background: rgba(76, 175, 80, 0.2);
   border-radius: var(--radius-lg);
   border: 1px solid rgba(76, 175, 80, 0.3);
+}
+
+/* Quality indicators for different weather conditions */
+.quality-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  font-weight: 600;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-standard);
+}
+
+.quality-excellent {
+  background: linear-gradient(135deg, #4CAF50, #66BB6A);
+  color: white;
+  border: 1px solid rgba(76, 175, 80, 0.3);
+}
+
+.quality-good {
+  background: linear-gradient(135deg, #2196F3, #42A5F5);
+  color: white;
+  border: 1px solid rgba(33, 150, 243, 0.3);
+}
+
+.quality-caution {
+  background: linear-gradient(135deg, #FF9800, #FFB74D);
+  color: white;
+  border: 1px solid rgba(255, 152, 0, 0.3);
+}
+
+.quality-poor {
+  background: linear-gradient(135deg, #F44336, #EF5350);
+  color: white;
+  border: 1px solid rgba(244, 67, 54, 0.3);
 }
 
 .quality-indicator {
